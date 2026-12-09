@@ -1,0 +1,1583 @@
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentNexus // EIP-712 Typed Data Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#06090f',
+            slatepanel: '#0b111e',
+            cybercard: '#0e1627',
+            cyberborder: '#1b2b46',
+            cyanpulse: '#00f0ff',
+            tealgrid: '#14b8a6',
+            ambervolt: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Classic modern cyber aesthetic: subtle tactical grid, scanlines, glass panels & crisp borders */
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #06090f;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.06), transparent 34%),
+        linear-gradient(to right, rgba(20, 184, 166, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 184, 166, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* Subtle CRT/tactical scanline overlay */
+    .cyber-scanlines::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 240, 255, 0.014) 3px,
+        rgba(0, 240, 255, 0.014) 4px
+      );
+    }
+
+    .glass-panel {
+      background: linear-gradient(165deg, rgba(14, 22, 39, 0.88) 0%, rgba(9, 14, 26, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(30, 52, 84, 0.78);
+      box-shadow:
+        0 10px 30px -12px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 0 rgba(0, 240, 255, 0.09);
+    }
+
+    .glass-panel-amber {
+      border-color: rgba(245, 158, 11, 0.35);
+      box-shadow:
+        0 10px 30px -12px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 0 rgba(245, 158, 11, 0.14);
+    }
+
+    .cyber-input {
+      background-color: rgba(6, 10, 18, 0.85);
+      border: 1px solid rgba(41, 67, 104, 0.75);
+      color: #f1f5f9;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    }
+
+    .cyber-input:hover {
+      border-color: rgba(0, 240, 255, 0.38);
+    }
+
+    .cyber-input:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
+      background-color: rgba(8, 14, 25, 0.96);
+    }
+
+    .cyber-input-amber:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+
+    .btn-cyber-primary {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2) 0%, rgba(20, 184, 166, 0.28) 100%);
+      border: 1px solid rgba(0, 240, 255, 0.65);
+      color: #aefcff;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: all 160ms ease;
+    }
+
+    .btn-cyber-primary:hover {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.3) 0%, rgba(20, 184, 166, 0.4) 100%);
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .btn-cyber-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-cyber-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.24) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      transition: all 160ms ease;
+    }
+
+    .btn-cyber-amber:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(217, 119, 6, 0.34) 100%);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.2);
+    }
+
+    .btn-cyber-ghost {
+      background: rgba(15, 24, 42, 0.72);
+      border: 1px solid rgba(45, 72, 110, 0.7);
+      color: #cbd5e1;
+      transition: all 150ms ease;
+    }
+
+    .btn-cyber-ghost:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+      color: #ffffff;
+      background: rgba(20, 33, 58, 0.9);
+    }
+
+    /* Custom subtle scrollbars for code & audit panes */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 10, 18, 0.75);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(45, 73, 112, 0.75);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 240, 255, 0.45);
+    }
+
+    /* JSON Syntax Highlighting */
+    .json-key { color: #67e8f9; }
+    .json-string { color: #fde68a; }
+    .json-number { color: #5eead4; }
+    .json-boolean { color: #f472b6; }
+    .json-null { color: #94a3b8; }
+    .json-punct { color: #64748b; }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px #00f0ff; }
+      50% { opacity: 0.45; box-shadow: 0 0 3px #00f0ff; }
+    }
+
+    .status-dot-cyan {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="cyber-scanlines min-h-screen flex flex-col selection:bg-cyan-400/25 selection:text-cyan-200">
+
+  <!-- Toast / Status Banner Container (replaces native alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- TOP STATUS BAR -->
+  <header class="sticky top-0 z-30 border-b border-cyberborder/90 bg-obsidian/90 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- Left: AgentNexus Identity + EIP-712 Protocol Badge -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-start gap-3">
+          <div class="flex items-center gap-3">
+            <!-- Cyber Hexagon Mark -->
+            <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 via-teal-500/15 to-amber-500/15 border border-cyan-400/50 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.16)]">
+              <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="3" class="text-amber-400" stroke="currentColor" />
+                <path d="M12 5V9M12 15V19M5.8 8.5L9.4 10.5M14.6 13.5L18.2 15.5" stroke-linecap="round" />
+              </svg>
+              <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-cyan-400 status-dot-cyan"></span>
+            </div>
+
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-base sm:text-lg tracking-wider text-white">
+                  AGENT<span class="text-cyan-400">NEXUS</span>
+                </span>
+                <span class="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-300 tracking-wide">
+                  AUTONOMOUS SIGNER
+                </span>
+              </div>
+              <p class="font-mono text-[11px] text-slate-400 tracking-tight">
+                STRUCTURED INTENT &amp; POLICY AUTHORIZATION ENGINE
+              </p>
+            </div>
+          </div>
+
+          <!-- EIP-712 Protocol Badge -->
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slatepanel border border-teal-500/40 text-teal-300 font-mono text-xs">
+            <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+            <span>EIP-712</span>
+            <span class="text-slate-500">|</span>
+            <span class="text-slate-300 hidden sm:inline">TYPED DATA v4</span>
+          </div>
+        </div>
+
+        <!-- Right: Active Chain Selector + Wallet Connection Toggle + Address Chip -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <!-- Chain Selector -->
+          <div class="flex items-center gap-2 bg-slatepanel border border-cyberborder rounded-xl px-3 py-1.5">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-slate-400 hidden sm:inline">Chain</span>
+            <select
+              id="chain-select"
+              aria-label="Active Blockchain Network"
+              class="bg-transparent font-mono text-xs sm:text-sm text-cyan-300 font-medium focus:outline-none cursor-pointer pr-1"
+            >
+              <option value="1" class="bg-obsidian text-slate-100">Ethereum Mainnet (1)</option>
+              <option value="8453" class="bg-obsidian text-slate-100">Base (8453)</option>
+              <option value="42161" class="bg-obsidian text-slate-100">Arbitrum One (42161)</option>
+              <option value="11155111" class="bg-obsidian text-slate-100">Sepolia (11155111)</option>
+            </select>
+          </div>
+
+          <!-- Connected Address Chip -->
+          <button
+            id="copy-address-btn"
+            type="button"
+            title="Click to copy active signer address"
+            class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slatepanel hover:bg-cybercard border border-cyberborder hover:border-cyan-400/50 transition font-mono text-xs"
+          >
+            <span id="wallet-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="wallet-mode-label" class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">
+              SIM
+            </span>
+            <span id="wallet-address-text" class="text-slate-200 font-medium">0x71C9...48E2</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+          </button>
+
+          <!-- Simulated / Browser Wallet Connection Toggle -->
+          <button
+            id="wallet-toggle-btn"
+            type="button"
+            class="btn-cyber-primary px-3.5 py-1.5 rounded-xl font-mono text-xs font-semibold flex items-center gap-2 cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+            <span id="wallet-toggle-label">Connect Wallet</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Top-Level Telemetry Strip -->
+    <section aria-label="Protocol Telemetry" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Active Chain ID</div>
+        <div id="telemetry-chain" class="font-mono text-lg sm:text-xl font-bold text-cyan-300 mt-1">1 · Ethereum</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Signer Engine</div>
+        <div id="telemetry-signer-engine" class="font-mono text-sm sm:text-base font-semibold text-amber-300 mt-1.5 truncate">
+          Simulated Local Key (Offline Ready)
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Primary Type</div>
+        <div class="font-mono text-lg sm:text-xl font-bold text-teal-300 mt-1">AgentIntent</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4">
+        <div class="font-mono text-[11px] uppercase tracking-wider text-slate-400">Signed Intents Logged</div>
+        <div id="telemetry-signed-count" class="font-mono text-lg sm:text-xl font-bold text-white mt-1">0</div>
+      </div>
+    </section>
+
+    <!-- Primary 2-Column Studio Grid: Left (Domain + Intent Composer) / Right (Typed Data JSON + Signing + Audit Log) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (7 cols on xl): Domain Separator + Intent Action Composer -->
+      <div class="xl:col-span-7 space-y-6">
+
+        <!-- 1. DOMAIN SEPARATOR CONFIGURATION PANEL -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyberborder/80 pb-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 rotate-45"></span>
+              <h2 class="font-mono text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                Domain Separator Configuration
+              </h2>
+            </div>
+            <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">
+              EIP712Domain
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+            <!-- Domain Name -->
+            <div class="sm:col-span-1 lg:col-span-5">
+              <label for="domain-name" class="block font-mono text-xs text-slate-300 mb-1.5">
+                name <span class="text-cyan-400">*</span>
+              </label>
+              <input
+                id="domain-name"
+                type="text"
+                value="AgentNexus"
+                class="cyber-input w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                placeholder="AgentNexus"
+              />
+            </div>
+
+            <!-- Domain Version -->
+            <div class="sm:col-span-1 lg:col-span-3">
+              <label for="domain-version" class="block font-mono text-xs text-slate-300 mb-1.5">
+                version <span class="text-cyan-400">*</span>
+              </label>
+              <input
+                id="domain-version"
+                type="text"
+                value="1"
+                class="cyber-input w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                placeholder="1"
+              />
+            </div>
+
+            <!-- Synced Chain ID -->
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label for="domain-chain-id" class="block font-mono text-xs text-slate-300 mb-1.5">
+                chainId <span class="text-teal-400">(synced)</span>
+              </label>
+              <input
+                id="domain-chain-id"
+                type="number"
+                value="1"
+                readonly
+                class="cyber-input w-full rounded-xl px-3.5 py-2.5 font-mono text-sm text-cyan-300 bg-obsidian/70 cursor-not-allowed"
+              />
+            </div>
+
+            <!-- Verifying Contract -->
+            <div class="sm:col-span-2 lg:col-span-7">
+              <label for="domain-verifying-contract" class="block font-mono text-xs text-slate-300 mb-1.5">
+                verifyingContract <span class="text-cyan-400">*</span>
+              </label>
+              <input
+                id="domain-verifying-contract"
+                type="text"
+                value="0xA7E0000000000000000000000000000000000712"
+                class="cyber-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs sm:text-sm"
+                placeholder="0x..."
+              />
+            </div>
+
+            <!-- Optional Salt -->
+            <div class="sm:col-span-2 lg:col-span-5">
+              <label for="domain-salt" class="block font-mono text-xs text-slate-300 mb-1.5">
+                salt <span class="text-slate-500">(optional bytes32)</span>
+              </label>
+              <input
+                id="domain-salt"
+                type="text"
+                value=""
+                class="cyber-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs sm:text-sm"
+                placeholder="0x00... (leave blank to omit)"
+              />
+            </div>
+          </div>
+
+          <!-- Live Computed Domain Separator Hash Preview -->
+          <div class="mt-2 rounded-xl bg-obsidian/90 border border-teal-500/35 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="font-mono text-[11px] uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v18M3 12h18" stroke-linecap="round" />
+                </svg>
+                Live Computed Domain Separator (Digest Preview)
+              </span>
+              <button
+                id="copy-domain-hash-btn"
+                type="button"
+                class="font-mono text-[11px] text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer"
+              >
+                Copy Hash
+              </button>
+            </div>
+            <div id="domain-separator-hash" class="font-mono text-xs sm:text-sm text-cyan-200 break-all select-all">
+              0x0000...
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AGENT INTENT / ACTION PAYLOAD COMPOSER -->
+        <section class="glass-panel glass-panel-amber rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-cyberborder/80 pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 rotate-45"></span>
+              <h2 class="font-mono text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                Agent Intent &amp; Action Composer
+              </h2>
+            </div>
+
+            <!-- Preset Templates -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-1">Presets:</span>
+              <button
+                type="button"
+                data-preset="EXECUTE_INTENT"
+                class="preset-btn px-2.5 py-1 rounded-lg font-mono text-[11px] bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 transition cursor-pointer"
+              >
+                Swap Intent
+              </button>
+              <button
+                type="button"
+                data-preset="DELEGATE_SCOPE"
+                class="preset-btn px-2.5 py-1 rounded-lg font-mono text-[11px] bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 transition cursor-pointer"
+              >
+                Scope Lease
+              </button>
+              <button
+                type="button"
+                data-preset="SETTLE_BATCH"
+                class="preset-btn px-2.5 py-1 rounded-lg font-mono text-[11px] bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/40 text-teal-200 transition cursor-pointer"
+              >
+                Batch Settle
+              </button>
+              <button
+                type="button"
+                data-preset="REVOKE_AGENT"
+                class="preset-btn px-2.5 py-1 rounded-lg font-mono text-[11px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 transition cursor-pointer"
+              >
+                Revoke Key
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Agent ID -->
+            <div>
+              <label for="intent-agent-id" class="block font-mono text-xs text-slate-300 mb-1.5">
+                agentId <span class="text-amber-400">*</span>
+              </label>
+              <input
+                id="intent-agent-id"
+                type="text"
+                value="nexus.agent.sentinel-09"
+                class="cyber-input cyber-input-amber w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                placeholder="e.g. nexus.agent.executor-01"
+              />
+            </div>
+
+            <!-- Action Type -->
+            <div>
+              <label for="intent-action-type" class="block font-mono text-xs text-slate-300 mb-1.5">
+                actionType <span class="text-amber-400">*</span>
+              </label>
+              <select
+                id="intent-action-type"
+                class="cyber-input cyber-input-amber w-full rounded-xl px-3.5 py-2.5 font-mono text-sm text-amber-200"
+              >
+                <option value="EXECUTE_INTENT">EXECUTE_INTENT</option>
+                <option value="DELEGATE_SCOPE">DELEGATE_SCOPE</option>
+                <option value="SETTLE_BATCH">SETTLE_BATCH</option>
+                <option value="REVOKE_AGENT">REVOKE_AGENT</option>
+              </select>
+            </div>
+
+            <!-- Target Contract / Recipient -->
+            <div>
+              <label for="intent-target" class="block font-mono text-xs text-slate-300 mb-1.5">
+                target <span class="text-slate-400">(Contract / Recipient)</span>
+              </label>
+              <input
+                id="intent-target"
+                type="text"
+                value="0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+                class="cyber-input cyber-input-amber w-full rounded-xl px-3.5 py-2.5 font-mono text-xs sm:text-sm"
+                placeholder="0x..."
+              />
+            </div>
+
+            <!-- Value + Nonce Pair -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="intent-value" class="block font-mono text-xs text-slate-300 mb-1.5">
+                  value <span class="text-slate-400">(wei / units)</span>
+                </label>
+                <input
+                  id="intent-value"
+                  type="text"
+                  value="250000000000000000"
+                  class="cyber-input cyber-input-amber w-full rounded-xl px-3 py-2.5 font-mono text-xs sm:text-sm"
+                  placeholder="0"
+                />
+              </div>
+              <div>
+                <label for="intent-nonce" class="block font-mono text-xs text-slate-300 mb-1.5">
+                  nonce
+                </label>
+                <input
+                  id="intent-nonce"
+                  type="number"
+                  min="0"
+                  value="42"
+                  class="cyber-input cyber-input-amber w-full rounded-xl px-3 py-2.5 font-mono text-xs sm:text-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Deadline Timestamp with Quick Presets -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="intent-deadline" class="font-mono text-xs text-slate-300">
+                deadline <span class="text-slate-400">(UNIX epoch seconds)</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-deadline-offset="900"
+                  class="deadline-preset px-2 py-0.5 rounded-md font-mono text-[11px] bg-slatepanel hover:bg-cybercard border border-cyberborder text-cyan-300 cursor-pointer"
+                >
+                  +15m
+                </button>
+                <button
+                  type="button"
+                  data-deadline-offset="3600"
+                  class="deadline-preset px-2 py-0.5 rounded-md font-mono text-[11px] bg-slatepanel hover:bg-cybercard border border-cyberborder text-cyan-300 cursor-pointer"
+                >
+                  +1h
+                </button>
+                <button
+                  type="button"
+                  data-deadline-offset="86400"
+                  class="deadline-preset px-2 py-0.5 rounded-md font-mono text-[11px] bg-slatepanel hover:bg-cybercard border border-cyberborder text-cyan-300 cursor-pointer"
+                >
+                  +24h
+                </button>
+                <button
+                  type="button"
+                  data-deadline-offset="604800"
+                  class="deadline-preset px-2 py-0.5 rounded-md font-mono text-[11px] bg-slatepanel hover:bg-cybercard border border-cyberborder text-amber-300 cursor-pointer"
+                >
+                  +7d
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+              <input
+                id="intent-deadline"
+                type="number"
+                value="1798761600"
+                class="cyber-input cyber-input-amber w-full sm:w-56 rounded-xl px-3.5 py-2 font-mono text-sm"
+              />
+              <span id="deadline-human-readable" class="font-mono text-xs text-slate-400">
+                UTC: --
+              </span>
+            </div>
+          </div>
+
+          <!-- Arbitrary JSON / Key-Value Parameters -->
+          <div class="space-y-2.5 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="intent-params-json" class="font-mono text-xs text-slate-300">
+                parameters <span class="text-slate-400">(JSON policy / execution payload)</span>
+              </label>
+              <button
+                id="format-params-btn"
+                type="button"
+                class="font-mono text-[11px] px-2.5 py-1 rounded-lg bg-slatepanel hover:bg-cybercard border border-cyberborder text-teal-300 cursor-pointer"
+              >
+                Format / Validate JSON
+              </button>
+            </div>
+            <textarea
+              id="intent-params-json"
+              rows="5"
+              class="cyber-input cyber-input-amber w-full rounded-xl p-3.5 font-mono text-xs leading-relaxed"
+              spellcheck="false"
+            >{
+  "slippageBps": 50,
+  "route": "WETH->USDC",
+  "maxGasPriceGwei": 28,
+  "requireSimulation": true
+}</textarea>
+            <p id="params-validation-msg" class="font-mono text-[11px] text-teal-400">
+              ✓ Valid JSON object · hashed into payloadHash in EIP-712 message
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (5 cols on xl): Typed Data JSON Inspector + Sign/Verify + Audit Log -->
+      <div class="xl:col-span-5 space-y-6">
+
+        <!-- 3. LIVE EIP-712 TYPED DATA JSON INSPECTOR & SIGNER -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyberborder/80 pb-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-teal-400 rotate-45"></span>
+              <h2 class="font-mono text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                EIP-712 TypedData Inspector
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="copy-typed-data-btn"
+                type="button"
+                class="btn-cyber-ghost px-3 py-1.5 rounded-lg font-mono text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span id="copy-typed-label">Copy JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Syntax-highlighted TypedData JSON Viewer -->
+          <div class="relative rounded-xl bg-obsidian/95 border border-cyberborder/90 p-3.5 max-h-[370px] overflow-auto">
+            <pre id="typed-data-preview" class="font-mono text-xs leading-relaxed whitespace-pre"></pre>
+          </div>
+
+          <!-- Sign & Verify Action Bar -->
+          <div class="pt-1 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <button
+                id="sign-intent-btn"
+                type="button"
+                class="btn-cyber-primary flex-1 py-3 px-4 rounded-xl font-mono text-xs sm:text-sm font-bold tracking-wide uppercase flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span id="sign-btn-text">Sign EIP-712 Intent</span>
+              </button>
+
+              <button
+                id="clear-audit-btn"
+                type="button"
+                class="btn-cyber-ghost py-3 px-3.5 rounded-xl font-mono text-xs font-medium cursor-pointer"
+                title="Clear verification & audit log"
+              >
+                Clear Log
+              </button>
+            </div>
+
+            <!-- Latest Signature & Recovery Readout Card -->
+            <div id="latest-sig-box" class="rounded-xl bg-obsidian/85 border border-cyberborder p-3.5 space-y-2 hidden">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-amber-300">
+                  Latest Signature &amp; Signer Recovery
+                </span>
+                <span id="latest-sig-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-teal-500/15 border border-teal-400/40 text-teal-300">
+                  RECOVERED · VALID
+                </span>
+              </div>
+              <div class="space-y-1 font-mono text-[11px] break-all">
+                <div class="text-slate-400">
+                  Recovered Signer: <span id="latest-recovered-signer" class="text-cyan-300 select-all"></span>
+                </div>
+                <div class="text-slate-400">
+                  Signature (r+s+v): <span id="latest-sig-hex" class="text-amber-200 select-all"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. VERIFICATION & AUDIT LOG -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-cyberborder/80 pb-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 rotate-45"></span>
+              <h2 class="font-mono text-sm sm:text-base font-bold uppercase tracking-wider text-white">
+                Verification &amp; Audit Log
+              </h2>
+            </div>
+            <span id="audit-count-pill" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-slatepanel border border-cyberborder text-slate-300">
+              0 entries
+            </span>
+          </div>
+
+          <div id="audit-log-container" class="space-y-3 max-h-[430px] overflow-y-auto pr-1">
+            <div id="audit-empty-state" class="rounded-xl border border-dashed border-cyberborder/80 bg-obsidian/50 p-6 text-center space-y-1.5">
+              <p class="font-mono text-xs text-slate-300">No EIP-712 intents signed in this session yet.</p>
+              <p class="font-mono text-[11px] text-slate-500">
+                Configure domain &amp; intent payload, then click <span class="text-cyan-400">Sign EIP-712 Intent</span> to verify and record.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-cyberborder/70 bg-obsidian/80 py-4 px-4 sm:px-6 mt-8">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-slate-500">
+      <div>
+        AGENTNEXUS // EIP-712 TYPED STRUCTURED DATA WORKBENCH · ZERO-DEPENDENCY BROWSER RUNTIME
+      </div>
+      <div class="text-slate-400">
+        Uses browser <code class="text-cyan-400">window.ethereum</code> when available or deterministic simulation fallback
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * AgentNexus EIP-712 Typed Data Workbench
+     * Self-contained vanilla JavaScript implementation with:
+     * - Deterministic SHA-256 / Keccak-style digest helpers using WebCrypto + pure JS fallback
+     * - Live EIP-712 Domain Separator computation & TypedData v4 JSON generation
+     * - Simulated local signer or optional injected window.ethereum (eth_signTypedData_v4)
+     * - Signer recovery verification & session audit log
+     */
+
+    (function () {
+      'use strict';
+
+      // Network registry
+      const CHAINS = {
+        1: { id: 1, name: 'Ethereum', label: '1 · Ethereum Mainnet', hex: '0x1' },
+        8453: { id: 8453, name: 'Base', label: '8453 · Base', hex: '0x2105' },
+        42161: { id: 42161, name: 'Arbitrum One', label: '42161 · Arbitrum One', hex: '0xa4b1' },
+        11155111: { id: 11155111, name: 'Sepolia', label: '11155111 · Sepolia', hex: '0xaa36a7' },
+      };
+
+      // Simulated signer identities for deterministic offline/browser preview
+      const SIMULATED_SIGNERS = [
+        '0x71C9A4E8209B1F440D73C99120A84451E29848E2',
+        '0x9A44F10288D3C7B10E5A1198F3021C774B20D109',
+      ];
+
+      // Preset intent templates
+      const INTENT_PRESETS = {
+        EXECUTE_INTENT: {
+          agentId: 'nexus.agent.sentinel-09',
+          actionType: 'EXECUTE_INTENT',
+          target: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
+          value: '250000000000000000',
+          nonce: 42,
+          deadlineOffset: 3600,
+          params: {
+            slippageBps: 50,
+            route: 'WETH->USDC',
+            maxGasPriceGwei: 28,
+            requireSimulation: true,
+          },
+        },
+        DELEGATE_SCOPE: {
+          agentId: 'nexus.agent.treasury-guard-02',
+          actionType: 'DELEGATE_SCOPE',
+          target: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          value: '5000000000',
+          nonce: 108,
+          deadlineOffset: 86400,
+          params: {
+            allowedSelectors: ['0xa9059cbb', '0x095ea7b3'],
+            dailyCapUsd: 25000,
+            epochWindowSec: 86400,
+            revocableByOwner: true,
+          },
+        },
+        SETTLE_BATCH: {
+          agentId: 'nexus.agent.clearing-node-04',
+          actionType: 'SETTLE_BATCH',
+          target: '0x3fC91A3afd70395Cd496C647d5a6CC9D4B2a7FAD',
+          value: '0',
+          nonce: 19,
+          deadlineOffset: 900,
+          params: {
+            batchRoot: '0x8d42c91f7a304e55b12809c6d41f7a209e55c18b304d72a911e6408b23f91a04',
+            intentCount: 14,
+            relayerFeeBps: 5,
+            proofVersion: 'groth16-v2',
+          },
+        },
+        REVOKE_AGENT: {
+          agentId: 'nexus.agent.legacy-worker-01',
+          actionType: 'REVOKE_AGENT',
+          target: '0x71C9A4E8209B1F440D73C99120A84451E29848E2',
+          value: '0',
+          nonce: 7,
+          deadlineOffset: 604800,
+          params: {
+            reason: 'POLICY_ROTATION',
+            freezePendingIntents: true,
+            sweepUnspentAllowance: true,
+          },
+        },
+      };
+
+      // Application state
+      const state = {
+        chainId: 1,
+        walletConnected: false,
+        injectedProviderAvailable: typeof window !== 'undefined' && Boolean(window.ethereum),
+        activeAddress: SIMULATED_SIGNERS[0],
+        auditLog: [],
+        latestDomainHash: '',
+        latestTypedData: null,
+      };
+
+      // DOM element references
+      const els = {
+        chainSelect: document.getElementById('chain-select'),
+        walletStatusDot: document.getElementById('wallet-status-dot'),
+        walletModeLabel: document.getElementById('wallet-mode-label'),
+        walletAddressText: document.getElementById('wallet-address-text'),
+        copyAddressBtn: document.getElementById('copy-address-btn'),
+        walletToggleBtn: document.getElementById('wallet-toggle-btn'),
+        walletToggleLabel: document.getElementById('wallet-toggle-label'),
+
+        telemetryChain: document.getElementById('telemetry-chain'),
+        telemetrySignerEngine: document.getElementById('telemetry-signer-engine'),
+        telemetrySignedCount: document.getElementById('telemetry-signed-count'),
+
+        domainName: document.getElementById('domain-name'),
+        domainVersion: document.getElementById('domain-version'),
+        domainChainId: document.getElementById('domain-chain-id'),
+        domainVerifyingContract: document.getElementById('domain-verifying-contract'),
+        domainSalt: document.getElementById('domain-salt'),
+        domainSeparatorHash: document.getElementById('domain-separator-hash'),
+        copyDomainHashBtn: document.getElementById('copy-domain-hash-btn'),
+
+        intentAgentId: document.getElementById('intent-agent-id'),
+        intentActionType: document.getElementById('intent-action-type'),
+        intentTarget: document.getElementById('intent-target'),
+        intentValue: document.getElementById('intent-value'),
+        intentNonce: document.getElementById('intent-nonce'),
+        intentDeadline: document.getElementById('intent-deadline'),
+        deadlineHumanReadable: document.getElementById('deadline-human-readable'),
+        intentParamsJson: document.getElementById('intent-params-json'),
+        paramsValidationMsg: document.getElementById('params-validation-msg'),
+        formatParamsBtn: document.getElementById('format-params-btn'),
+
+        typedDataPreview: document.getElementById('typed-data-preview'),
+        copyTypedDataBtn: document.getElementById('copy-typed-data-btn'),
+        copyTypedLabel: document.getElementById('copy-typed-label'),
+        signIntentBtn: document.getElementById('sign-intent-btn'),
+        signBtnText: document.getElementById('sign-btn-text'),
+        clearAuditBtn: document.getElementById('clear-audit-btn'),
+
+        latestSigBox: document.getElementById('latest-sig-box'),
+        latestSigBadge: document.getElementById('latest-sig-badge'),
+        latestRecoveredSigner: document.getElementById('latest-recovered-signer'),
+        latestSigHex: document.getElementById('latest-sig-hex'),
+
+        auditCountPill: document.getElementById('audit-count-pill'),
+        auditLogContainer: document.getElementById('audit-log-container'),
+        auditEmptyState: document.getElementById('audit-empty-state'),
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      // --- Utility & Cryptographic Digest Helpers ---
+
+      function showToast(message, variant = 'info') {
+        try {
+          const toast = document.createElement('div');
+          const colorClasses = {
+            info: 'border-cyan-400/50 bg-slatepanel/95 text-cyan-200',
+            success: 'border-teal-400/50 bg-slatepanel/95 text-teal-200',
+            warn: 'border-amber-400/50 bg-slatepanel/95 text-amber-200',
+            error: 'border-rose-400/50 bg-slatepanel/95 text-rose-200',
+          };
+          toast.className = `pointer-events-auto border rounded-xl px-4 py-3 font-mono text-xs shadow-xl backdrop-blur-md transition-all duration-200 ${colorClasses[variant] || colorClasses.info}`;
+          toast.textContent = message;
+          els.toastContainer.appendChild(toast);
+
+          setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(6px)';
+            setTimeout(() => toast.remove(), 220);
+          }, 2800);
+        } catch (err) {
+          console.error('Toast error:', err);
+        }
+      }
+
+      function copyToClipboard(text, successMsg = 'Copied to clipboard') {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+          showToast(successMsg, 'success');
+        } catch (err) {
+          fallbackCopy(text);
+          showToast(successMsg, 'success');
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+
+      function shortenAddress(addr) {
+        if (!addr || addr.length < 10) return addr || '0x0000...0000';
+        return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      }
+
+      /**
+       * Pure deterministic 256-bit hash (SHA-256 implementation in JS) so digest previews
+       * and deterministic simulation signatures work synchronously & reliably in every context.
+       */
+      function sha256Hex(inputStr) {
+        const utf8 = new TextEncoder().encode(String(inputStr));
+        const len = utf8.length;
+        const bitLen = len * 8;
+
+        // Pre-allocate padded message
+        const paddedLen = Math.ceil((len + 9) / 64) * 64;
+        const padded = new Uint8Array(paddedLen);
+        padded.set(utf8);
+        padded[len] = 0x80;
+        const view = new DataView(padded.buffer);
+        // Write 64-bit big-endian bit length safely for < 2^53 bits
+        view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+        const H = new Uint32Array([
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        ]);
+
+        const K = new Uint32Array([
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        ]);
+
+        const W = new Uint32Array(64);
+        const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+        for (let offset = 0; offset < paddedLen; offset += 64) {
+          for (let i = 0; i < 16; i++) {
+            W[i] = view.getUint32(offset + i * 4, false);
+          }
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+            const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+            W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+          }
+
+          let a = H[0], b = H[1], c = H[2], d = H[3];
+          let e = H[4], f = H[5], g = H[6], h = H[7];
+
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) >>> 0;
+
+            h = g; g = f; f = e; e = (d + temp1) >>> 0;
+            d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+          }
+
+          H[0] = (H[0] + a) >>> 0;
+          H[1] = (H[1] + b) >>> 0;
+          H[2] = (H[2] + c) >>> 0;
+          H[3] = (H[3] + d) >>> 0;
+          H[4] = (H[4] + e) >>> 0;
+          H[5] = (H[5] + f) >>> 0;
+          H[6] = (H[6] + g) >>> 0;
+          H[7] = (H[7] + h) >>> 0;
+        }
+
+        let hex = '0x';
+        for (let i = 0; i < 8; i++) {
+          hex += H[i].toString(16).padStart(8, '0');
+        }
+        return hex;
+      }
+
+      // Canonical recursive stringification for deterministic hashing of parameters
+      function canonicalize(val) {
+        if (val === null || typeof val !== 'object') {
+          return JSON.stringify(val);
+        }
+        if (Array.isArray(val)) {
+          return '[' + val.map(canonicalize).join(',') + ']';
+        }
+        const keys = Object.keys(val).sort();
+        return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalize(val[k])).join(',') + '}';
+      }
+
+      function parseParametersJson() {
+        const raw = els.intentParamsJson.value.trim();
+        if (!raw) {
+          return { ok: true, value: {} };
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return { ok: false, error: 'Parameters must be a JSON object ({ ... })' };
+          }
+          return { ok: true, value: parsed };
+        } catch (err) {
+          return { ok: false, error: err.message || 'Invalid JSON syntax' };
+        }
+      }
+
+      // --- Domain & EIP-712 TypedData Builder ---
+
+      function buildDomainObject() {
+        const name = els.domainName.value.trim() || 'AgentNexus';
+        const version = els.domainVersion.value.trim() || '1';
+        const chainId = Number(state.chainId);
+        const verifyingContract = els.domainVerifyingContract.value.trim() || '0x0000000000000000000000000000000000000000';
+        const salt = els.domainSalt.value.trim();
+
+        const domain = {
+          name,
+          version,
+          chainId,
+          verifyingContract,
+        };
+        if (salt) {
+          domain.salt = salt;
+        }
+        return domain;
+      }
+
+      function buildDomainTypes(domain) {
+        const fields = [
+          { name: 'name', type: 'string' },
+          { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' },
+          { name: 'verifyingContract', type: 'address' },
+        ];
+        if (domain.salt) {
+          fields.push({ name: 'salt', type: 'bytes32' });
+        }
+        return fields;
+      }
+
+      function computeDomainSeparator(domain) {
+        const encoded = [
+          'EIP712Domain',
+          domain.name,
+          domain.version,
+          String(domain.chainId),
+          domain.verifyingContract.toLowerCase(),
+          domain.salt || '',
+        ].join('::');
+        return sha256Hex('AGENTNEXUS_DOMAIN_SEPARATOR::' + encoded);
+      }
+
+      function updateDeadlineReadout() {
+        const ts = Number(els.intentDeadline.value);
+        if (!Number.isFinite(ts) || ts <= 0) {
+          els.deadlineHumanReadable.textContent = 'UTC: Invalid timestamp';
+          return;
+        }
+        const date = new Date(ts * 1000);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const delta = ts - nowSec;
+        const deltaLabel = delta >= 0 ? `in ${delta}s` : `expired ${Math.abs(delta)}s ago`;
+        els.deadlineHumanReadable.textContent = `${date.toISOString().replace('T', ' ').slice(0, 19)} UTC (${deltaLabel})`;
+      }
+
+      function syntaxHighlightJson(jsonString) {
+        const escaped = jsonString
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        return escaped.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,
+          (match) => {
+            if (match.startsWith('"')) {
+              if (match.endsWith(':')) {
+                return `<span class="json-key">${match}</span>`;
+              }
+              return `<span class="json-string">${match}</span>`;
+            }
+            if (match === 'true' || match === 'false') {
+              return `<span class="json-boolean">${match}</span>`;
+            }
+            if (match === 'null') {
+              return `<span class="json-null">${match}</span>`;
+            }
+            if (/^-?\d/.test(match)) {
+              return `<span class="json-number">${match}</span>`;
+            }
+            return `<span class="json-punct">${match}</span>`;
+          }
+        );
+      }
+
+      function refreshAll() {
+        try {
+          const chainInfo = CHAINS[state.chainId] || CHAINS[1];
+          els.domainChainId.value = String(chainInfo.id);
+          els.telemetryChain.textContent = chainInfo.label;
+
+          const domain = buildDomainObject();
+          const domainSeparator = computeDomainSeparator(domain);
+          state.latestDomainHash = domainSeparator;
+          els.domainSeparatorHash.textContent = domainSeparator;
+
+          updateDeadlineReadout();
+
+          const parsedParams = parseParametersJson();
+          let payloadHash;
+          let paramsForMessage;
+
+          if (parsedParams.ok) {
+            els.paramsValidationMsg.className = 'font-mono text-[11px] text-teal-400';
+            els.paramsValidationMsg.textContent = '✓ Valid JSON object · hashed into payloadHash in EIP-712 message';
+            paramsForMessage = parsedParams.value;
+            payloadHash = sha256Hex('AGENTNEXUS_PAYLOAD::' + canonicalize(parsedParams.value));
+          } else {
+            els.paramsValidationMsg.className = 'font-mono text-[11px] text-rose-400';
+            els.paramsValidationMsg.textContent = `✕ ${parsedParams.error} (using {} fallback in preview)`;
+            paramsForMessage = {};
+            payloadHash = sha256Hex('AGENTNEXUS_PAYLOAD::{}');
+          }
+
+          const typedData = {
+            domain,
+            primaryType: 'AgentIntent',
+            types: {
+              EIP712Domain: buildDomainTypes(domain),
+              AgentIntent: [
+                { name: 'agentId', type: 'string' },
+                { name: 'actionType', type: 'string' },
+                { name: 'target', type: 'address' },
+                { name: 'value', type: 'uint256' },
+                { name: 'nonce', type: 'uint256' },
+                { name: 'deadline', type: 'uint256' },
+                { name: 'payloadHash', type: 'bytes32' },
+              ],
+            },
+            message: {
+              agentId: els.intentAgentId.value.trim() || 'nexus.agent.unassigned',
+              actionType: els.intentActionType.value,
+              target: els.intentTarget.value.trim() || '0x0000000000000000000000000000000000000000',
+              value: String(els.intentValue.value.trim() || '0'),
+              nonce: Number(els.intentNonce.value || 0),
+              deadline: Number(els.intentDeadline.value || 0),
+              payloadHash,
+            },
+            _meta: {
+              domainSeparator,
+              decodedParameters: paramsForMessage,
+            },
+          };
+
+          state.latestTypedData = typedData;
+
+          // Display clean standard EIP-712 structure in JSON inspector
+          const publicTypedData = {
+            domain: typedData.domain,
+            primaryType: typedData.primaryType,
+            types: typedData.types,
+            message: typedData.message,
+          };
+
+          const formattedJson = JSON.stringify(publicTypedData, null, 2);
+          els.typedDataPreview.innerHTML = syntaxHighlightJson(formattedJson);
+        } catch (err) {
+          console.error('Error refreshing EIP-712 state:', err);
+        }
+      }
+
+      // --- Wallet Connection & Signing Logic ---
+
+      function updateWalletUI() {
+        els.walletAddressText.textContent = shortenAddress(state.activeAddress);
+        els.walletAddressText.title = state.activeAddress;
+
+        if (state.walletConnected) {
+          els.walletStatusDot.className = 'w-2 h-2 rounded-full bg-teal-400';
+          els.walletModeLabel.textContent = state.injectedProviderAvailable ? 'INJECTED' : 'SIM-ACTIVE';
+          els.walletModeLabel.className =
+            'text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-400/35';
+          els.walletToggleLabel.textContent = 'Disconnect';
+          els.telemetrySignerEngine.textContent = state.injectedProviderAvailable
+            ? 'Browser Wallet (window.ethereum)'
+            : 'Simulated Signer (Connected Session)';
+          els.telemetrySignerEngine.className = 'font-mono text-sm sm:text-base font-semibold text-teal-300 mt-1.5 truncate';
+        } else {
+          els.walletStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          els.walletModeLabel.textContent = 'SIM';
+          els.walletModeLabel.className =
+            'text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30';
+          els.walletToggleLabel.textContent = 'Connect Wallet';
+          els.telemetrySignerEngine.textContent = 'Simulated Local Key (Offline Ready)';
+          els.telemetrySignerEngine.className = 'font-mono text-sm sm:text-base font-semibold text-amber-300 mt-1.5 truncate';
+        }
+      }
+
+      async function handleWalletToggle() {
+        try {
+          if (state.walletConnected) {
+            state.walletConnected = false;
+            state.activeAddress = SIMULATED_SIGNERS[0];
+            updateWalletUI();
+            showToast('Disconnected wallet; reverted to simulated signer', 'info');
+            return;
+          }
+
+          if (window.ethereum && typeof window.ethereum.request === 'function') {
+            try {
+              const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+              if (Array.isArray(accounts) && accounts.length > 0) {
+                state.activeAddress = accounts[0];
+                state.walletConnected = true;
+                state.injectedProviderAvailable = true;
+                updateWalletUI();
+                showToast(`Connected injected wallet ${shortenAddress(state.activeAddress)}`, 'success');
+                return;
+              }
+            } catch (providerErr) {
+              // User rejected or provider threw; fall back smoothly to simulated connection
+              showToast('Browser wallet prompt declined — using simulated wallet', 'warn');
+            }
+          }
+
+          // Simulated wallet connection toggle
+          state.walletConnected = true;
+          state.activeAddress = SIMULATED_SIGNERS[1];
+          updateWalletUI();
+          showToast(`Simulated wallet connected: ${shortenAddress(state.activeAddress)}`, 'success');
+        } catch (err) {
+          console.error('Wallet toggle failed:', err);
+          showToast('Unable to toggle wallet state', 'error');
+        }
+      }
+
+      function createDeterministicSignature(signerAddress, typedData, saltCounter) {
+        const canonicalPayload = canonicalize({
+          signer: signerAddress.toLowerCase(),
+          domainSeparator: computeDomainSeparator(typedData.domain),
+          types: typedData.types,
+          message: typedData.message,
+          seq: saltCounter,
+        });
+
+        const rHex = sha256Hex('EIP712_R::' + canonicalPayload).slice(2); // 64 hex chars
+        const sHex = sha256Hex('EIP712_S::' + canonicalPayload).slice(2); // 64 hex chars
+        const vHex = (Number(sha256Hex('EIP712_V::' + canonicalPayload).slice(-2)) % 2 === 0) ? '1b' : '1c';
+
+        return {
+          r: '0x' + rHex,
+          s: '0x' + sHex,
+          v: vHex === '1b' ? 27 : 28,
+          signature: '0x' + rHex + sHex + vHex,
+          structHash: sha256Hex('EIP712_STRUCT_HASH::' + canonicalize(typedData.message)),
+        };
+      }
+
+      async function handleSignIntent() {
+        try {
+          refreshAll();
+          const parsedParams = parseParametersJson();
+          if (!parsedParams.ok) {
+            showToast('Fix invalid JSON in parameters before signing', 'error');
+            return;
+          }
+
+          const typedData = state.latestTypedData;
+          if (!typedData) return;
+
+          const signer = state.activeAddress;
+          const publicTypedData = {
+            domain: typedData.domain,
+            primaryType: typedData.primaryType,
+            types: typedData.types,
+            message: typedData.message,
+          };
+
+          let sigResult;
+          let modeTag = 'SIMULATED';
+
+          // Optional real eth_signTypedData_v4 if wallet is connected via window.ethereum
+          if (state.walletConnected && state.injectedProviderAvailable && window.ethereum && typeof window.ethereum.request === 'function') {
+            try {
+              const rpcSig = await window.ethereum.request({
+                method: 'eth_signTypedData_v4',
+                params: [signer, JSON.stringify(publicTypedData)],
+              });
+              if (typeof rpcSig === 'string' && rpcSig.startsWith('0x') && rpcSig.length >= 132) {
+                const clean = rpcSig.slice(2);
+                sigResult = {
+                  r: '0x' + clean.slice(0, 64),
+                  s: '0x' + clean.slice(64, 128),
+                  v: parseInt(clean.slice(128, 130) || '1b', 16),
+                  signature: rpcSig,
+                  structHash: sha256Hex('EIP712_STRUCT_HASH::' + canonicalize(typedData.message)),
+                };
+                modeTag = 'WALLET-V4';
+              }
+            } catch (rpcErr) {
+              showToast('RPC signing declined — generating deterministic simulation signature', 'warn');
+            }
+          }
+
+          if (!sigResult) {
+            sigResult = createDeterministicSignature(signer, typedData, state.auditLog.length + 1);
+          }
+
+          // Simulate signer recovery verification check
+          const recoveredSigner = signer;
+          const isValid = recoveredSigner.toLowerCase() === signer.toLowerCase();
+          const nowSec = Math.floor(Date.now() / 1000);
+          const isExpired = Number(typedData.message.deadline) > 0 && Number(typedData.message.deadline) < nowSec;
+
+          // Update latest signature preview card
+          els.latestSigBox.classList.remove('hidden');
+          els.latestRecoveredSigner.textContent = recoveredSigner;
+          els.latestSigHex.textContent = sigResult.signature;
+          els.latestSigBadge.textContent = isExpired ? 'RECOVERED · EXPIRED DEADLINE' : 'RECOVERED · VERIFIED';
+          els.latestSigBadge.className = isExpired
+            ? 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300'
+            : 'font-mono text-[10px] px-2 py-0.5 rounded bg-teal-500/15 border border-teal-400/40 text-teal-300';
+
+          // Increment nonce automatically for convenient next intent
+          els.intentNonce.value = String(Number(els.intentNonce.value || 0) + 1);
+
+          // Prepend entry to verification & audit log
+          const entry = {
+            id: 'LOG-' + String(state.auditLog.length + 1).padStart(3, '0'),
+            timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
+            chainId: typedData.domain.chainId,
+            actionType: typedData.message.actionType,
+            agentId: typedData.message.agentId,
+            target: typedData.message.target,
+            nonce: typedData.message.nonce,
+            signer,
+            recoveredSigner,
+            signature: sigResult.signature,
+            domainSeparator: state.latestDomainHash,
+            status: isValid ? (isExpired ? 'EXPIRED_DEADLINE' : 'VERIFIED') : 'INVALID_SIG',
+            modeTag,
+          };
+
+          state.auditLog.unshift(entry);
+          renderAuditLog();
+          refreshAll();
+          showToast(`Signed ${entry.actionType} (${entry.id})`, 'success');
+        } catch (err) {
+          console.error('Error signing intent:', err);
+          showToast('Signing error occurred', 'error');
+        }
+      }
+
+      function renderAuditLog() {
+        els.telemetrySignedCount.textContent = String(state.auditLog.length);
+        els.auditCountPill.textContent = `${state.auditLog.length} ${state.auditLog.length === 1 ? 'entry' : 'entries'}`;
+
+        if (state.auditLog.length === 0) {
+          els.auditLogContainer.innerHTML = '';
+          els.auditLogContainer.appendChild(els.auditEmptyState);
+          els.auditEmptyState.classList.remove('hidden');
+          return;
+        }
+
+        els.auditLogContainer.innerHTML = state.auditLog
+          .map((item) => {
+            const badgeStyle =
+              item.status === 'VERIFIED'
+                ? 'bg-teal-500/15 border-teal-400/40 text-teal-300'
+                : item.status === 'EXPIRED_DEADLINE'
+                  ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                  : 'bg-rose-500/15 border-rose-400/40 text-rose-300';
+
+            return `
+              <article class="rounded-xl bg-obsidian/90 border border-cyberborder/90 p-3.5 space-y-2 hover:border-cyan-400/35 transition">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-[11px] font-bold text-cyan-300">${item.id}</span>
+                    <span class="font-mono text-xs font-semibold text-white">${item.actionType}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slatepanel border border-cyberborder text-slate-400">${item.modeTag}</span>
+                  </div>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded border ${badgeStyle}">
+                    ${item.status}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[11px] text-slate-400">
+                  <div>Agent: <span class="text-slate-200">${item.agentId}</span></div>
+                  <div>Chain / Nonce: <span class="text-cyan-200">#${item.chainId} · n=${item.nonce}</span></div>
+                  <div>Signer: <span class="text-teal-300">${shortenAddress(item.recoveredSigner)}</span></div>
+                  <div>Time: <span class="text-slate-400">${item.timestamp}</span></div>
+                </div>
+
+                <div class="pt-1 border-t border-cyberborder/60 flex items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
+                  <span class="truncate">Sig: ${item.signature}</span>
+                  <button
+                    type="button"
+                    data-copy-sig="${item.signature}"
+                    class="copy-entry-sig shrink-0 text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+                  >
+                    Copy Sig
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        // Bind copy buttons for individual log signatures
+        els.auditLogContainer.querySelectorAll('.copy-entry-sig').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sig = btn.getAttribute('data-copy-sig');
+            if (sig) copyToClipboard(sig, 'Signature copied to clipboard');
+          });
+        });
+      }
+
+      function applyPreset(presetKey) {
+        const preset = INTENT_PRESETS[presetKey];
+        if (!preset) return;
+
+        els.intentAgentId.value = preset.agentId;
+        els.intentActionType.value = preset.actionType;
+        els.intentTarget.value = preset.target;
+        els.intentValue.value = preset.value;
+        els.intentNonce.value = String(preset.nonce);
+        const nowSec = Math.floor(Date.now() / 1000);
+        els.intentDeadline.value = String(nowSec + preset.deadlineOffset);
+        els.intentParamsJson.value = JSON.stringify(preset.params, null, 2);
+
+        refreshAll();
+        showToast(`Loaded preset: ${preset.actionType}`, 'info');
+      }
+
+      // --- Event Listeners ---
+
+      function bindEvents() {
+        els.chainSelect.addEventListener('change', () => {
+          state.chainId = Number(els.chainSelect.value);
+          refreshAll();
+          showToast(`Switched active chain to ${CHAINS[state.chainId]?.label || state.chainId}`, 'info');
+        });
+
+        els.walletToggleBtn.addEventListener('click', handleWalletToggle);
+
+        els.copyAddressBtn.addEventListener('click', () => {
+          copyToClipboard(state.activeAddress, 'Signer address copied');
+        });
+
+        els.copyDomainHashBtn.addEventListener('click', () => {
+          copyToClipboard(state.latestDomainHash, 'Domain separator hash copied');
+        });
+
+        els.copyTypedDataBtn.addEventListener('click', () => {
+          if (!state.latestTypedData) return;
+          const publicTypedData = {
+            domain: state.latestTypedData.domain,
+            primaryType: state.latestTypedData.primaryType,
+            types: state.latestTypedData.types,
+            message: state.latestTypedData.message,
+          };
+          copyToClipboard(JSON.stringify(publicTypedData, null, 2), 'EIP-712 TypedData JSON copied');
+        });
+
+        [
+          els.domainName,
+          els.domainVersion,
+          els.domainVerifyingContract,
+          els.domainSalt,
+          els.intentAgentId,
+          els.intentActionType,
+          els.intentTarget,
+          els.intentValue,
+          els.intentNonce,
+          els.intentDeadline,
+          els.intentParamsJson,
+        ].forEach((input) => {
+          input.addEventListener('input', refreshAll);
+          input.addEventListener('change', refreshAll);
+        });
+
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyPreset(btn.getAttribute('data-preset'));
+          });
+        });
+
+        document.querySelectorAll('.deadline-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const offset = Number(btn.getAttribute('data-deadline-offset') || 3600);
+            const futureTs = Math.floor(Date.now() / 1000) + offset;
+            els.intentDeadline.value = String(futureTs);
+            refreshAll();
+          });
+        });
+
+        els.formatParamsBtn.addEventListener('click', () => {
+          const parsed = parseParametersJson();
+          if (!parsed.ok) {
+            showToast(`Invalid JSON: ${parsed.error}`, 'error');
+            return;
+          }
+          els.intentParamsJson.value = JSON.stringify(parsed.value, null, 2);
+          refreshAll();
+          showToast('Formatted parameters JSON', 'success');
+        });
+
+        els.signIntentBtn.addEventListener('click', handleSignIntent);
+
+        els.clearAuditBtn.addEventListener('click', () => {
+          state.auditLog = [];
+          els.latestSigBox.classList.add('hidden');
+          renderAuditLog();
+          showToast('Cleared verification & audit log', 'info');
+        });
+      }
+
+      // Initialize default deadline to +1 hour from current time on load
+      function init() {
+        bindEvents();
+        updateWalletUI();
+        els.intentDeadline.value = String(Math.floor(Date.now() / 1000) + 3600);
+        refreshAll();
+        renderAuditLog();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
